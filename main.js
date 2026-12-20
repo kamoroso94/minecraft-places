@@ -1,6 +1,7 @@
-import Storage from './Storage.js';
+import JsonStorage from './JsonStorage.js';
 import Places from './Places.js';
 import PlaceUI from './PlaceUI.js';
+import {assertExists, assertInstance, assertPrimitive} from './asserts.js';
 import {loadJSON, downloadJSON, createUploader} from './file-io.js';
 import {upgradePlaces} from './upgrade-places.js';
 import {
@@ -9,47 +10,68 @@ import {
   initUpdateModal,
 } from './init-modals.js';
 
+/**
+ * @import {Biomes, Place} from './PlaceUI.js';
+ * @import {PlacesDatastore} from './init-modals.js';
+ * @import {PlacesSnapshot} from './upgrade-places.js';
+ */
+
 window.addEventListener('DOMContentLoaded', async () => {
-  const storage = new Storage();
-  const biomes = await loadJSON('biomes.json');
+  /**
+   * @type {JsonStorage<PlacesDatastore & {places: PlacesSnapshot | Place[]}>}
+   */
+  const storage = new JsonStorage();
+  const biomes = /** @type {Biomes} */ (await loadJSON('biomes.json'));
   const biomeSelect = createBiomeSelect(biomes);
-  document.getElementById('place-biome').replaceWith(biomeSelect);
+  assertExists(document.getElementById('place-biome')).replaceWith(biomeSelect);
 
   updateBiomeIcon(biomeSelect.value, '#biome-select-icon', biomes);
-  biomeSelect.addEventListener('change', (event) => {
-    updateBiomeIcon(event.target.value, '#biome-select-icon', biomes);
+  biomeSelect.addEventListener('change', () => {
+    updateBiomeIcon(biomeSelect.value, '#biome-select-icon', biomes);
   });
 
-  const container = document.getElementById('places-container');
-  const placeUI = new PlaceUI(document.querySelector('form'), biomes);
+  const container = assertExists(document.getElementById('places-container'));
+  const placeUI = new PlaceUI(
+    assertExists(document.querySelector('form')),
+    biomes,
+  );
   placeUI.form.addEventListener('reset', () => {
     updateBiomeIcon('', '#biome-select-icon', biomes);
   });
   const places = new Places(container, placeUI, biomes, storage);
   places.refresh();
 
+  // @ts-ignore: ClipboardJS
   new ClipboardJS('#places-container .btn[data-clipboard-text]');
 
   const uploader = createUploader('#places-uploader', (event) => {
-    let data = JSON.parse(event.target.result);
-    if (Array.isArray(data)) data = {places: data};
+    const fileReader = assertInstance(event.target, FileReader);
+    /** @type {PlacesSnapshot | Place[]} */
+    let data = JSON.parse(assertPrimitive(fileReader.result, 'string'));
+    if (Array.isArray(data)) data = {places: data, version: ''};
 
     places.cache = upgradePlaces(data);
     places.refresh();
   });
 
-  document.getElementById('export').addEventListener('click', () => {
-    // TODO: kamoroso94 - wait for `window.showSaveFilePicker` support
+  const exportButton = assertExists(document.getElementById('export'));
+  exportButton.addEventListener('click', () => {
+    // TODO(kamoroso94): wait for `window.showSaveFilePicker` support
     downloadJSON(places.cache, 'places.json');
   });
 
-  placeUI.form.querySelector('fieldset').disabled = false;
+  const placesUiFieldset = assertExists(placeUI.form.querySelector('fieldset'));
+  placesUiFieldset.disabled = false;
 
   initImportModal('import-modal', places, uploader);
   initResetModal('reset-modal', places);
   initUpdateModal('update-modal', storage);
 });
 
+/**
+ * @param {Biomes} biomes
+ * @returns {HTMLSelectElement}
+ */
 function createBiomeSelect(biomes) {
   const select = document.createElement('select');
   select.classList.add('custom-select');
@@ -65,16 +87,25 @@ function createBiomeSelect(biomes) {
       select.add(option);
     });
 
-  const unknown = select.namedItem('unknown');
-  unknown.selected = true;
-  select.prepend(unknown);
+  const unknownOption = /** @type {HTMLOptionElement} */ (
+    select.namedItem('unknown')
+  );
+  unknownOption.selected = true;
+  select.prepend(unknownOption);
 
   return select;
 }
 
+/**
+ * @param {string} biomeId
+ * @param {string} selector
+ * @param {Biomes} biomes
+ * @returns {void}
+ */
 function updateBiomeIcon(biomeId, selector, biomes) {
   const biome = biomes[biomeId];
-  const biomeIcon = document.querySelector(selector);
+  /** @type {HTMLElement} */
+  const biomeIcon = assertExists(document.querySelector(selector));
   biomeIcon.style.backgroundPosition = biome.icon;
   biomeIcon.title = biome.name;
 }

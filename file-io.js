@@ -1,8 +1,19 @@
+import {assertExists, assertInstance} from './asserts.js';
+
+/**
+ * @param {string} url
+ * @returns {Promise<unknown>}
+ */
 export async function loadJSON(url) {
   const response = await fetch(url);
   return response.json();
 }
 
+/**
+ * @param {unknown} data
+ * @param {string} [filename='data.json']
+ * @returns {void}
+ */
 export function downloadJSON(data, filename = 'data.json') {
   if (!filename.endsWith('.json')) filename += '.json';
 
@@ -16,13 +27,21 @@ export function downloadJSON(data, filename = 'data.json') {
     () => {
       setTimeout(window.URL.revokeObjectURL, 100, url);
     },
-    {once: true}
+    {once: true},
   );
   aTag.click();
 }
 
+/**
+ * @param {string} selector
+ * @param {(event: Event) => void} callback
+ * @returns {HTMLInputElement}
+ */
 export function createUploader(selector, callback) {
-  const uploader = document.querySelector(selector);
+  const uploader = assertInstance(
+    document.querySelector(selector),
+    HTMLInputElement,
+  );
 
   uploader.addEventListener('change', (event) => {
     event.preventDefault();
@@ -30,8 +49,8 @@ export function createUploader(selector, callback) {
     const reader = new FileReader();
     reader.addEventListener('load', callback);
 
-    reader.readAsText(uploader.files[0]);
-    uploader.value = null; // enables event fire for reuploading same file
+    reader.readAsText(assertExists(uploader.files)[0]);
+    uploader.value = ''; // enables event fire for reuploading same file
   });
 
   return uploader;

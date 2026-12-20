@@ -1,20 +1,81 @@
+import {assertExists} from './asserts';
+import {createFormControls} from './dom-util.js';
+
+/**
+ * @typedef {object} Place
+ * @property {string} title
+ * @property {string} xyz
+ * @property {string} biome
+ */
+
+/** @typedef {{[biomeId: string]: Biome}} Biomes */
+
+/**
+ * @typedef {object} Biome
+ * @property {string} icon
+ * @property {string} id
+ * @property {string} name
+ */
+
+/**
+ * @typedef {{
+ *   'place-btn-submit': HTMLButtonElement;
+ *   'place-btn-secondary': HTMLButtonElement;
+ *   'place-title': HTMLInputElement;
+ *   'place-x': HTMLInputElement;
+ *   'place-y': HTMLInputElement;
+ *   'place-z': HTMLInputElement;
+ *   'place-biome': HTMLSelectElement;
+ * }} PlaceFormControls
+ */
+
 export default class PlaceUI extends EventTarget {
+  /** @type {HTMLFormElement} */
+  form;
+  /** @type {PlaceFormControls} */
+  controls;
+  /** @type {HTMLHeadingElement} */
+  title;
+  /** @type {HTMLButtonElement} */
+  submitBtn;
+  /** @type {HTMLButtonElement} */
+  secondBtn;
+  /** @type {'add' | 'edit'} */
+  mode;
+  /** @type {Biomes} */
+  biomes;
+
+  /**
+   * @param {HTMLFormElement} form
+   * @param {Biomes} biomes
+   */
   constructor(form, biomes) {
     super();
     this.form = form;
-    this.title = form.querySelector('h3');
-    this.submitBtn = form['place-btn-submit'];
-    this.secondBtn = form['place-btn-secondary'];
+    this.controls = createFormControls(this.form, {
+      'place-btn-submit': HTMLButtonElement,
+      'place-btn-secondary': HTMLButtonElement,
+      'place-title': HTMLInputElement,
+      'place-x': HTMLInputElement,
+      'place-y': HTMLInputElement,
+      'place-z': HTMLInputElement,
+      'place-biome': HTMLSelectElement,
+    });
+    this.title = assertExists(this.form.querySelector('h3'));
+    this.submitBtn = this.controls['place-btn-submit'];
+    this.secondBtn = this.controls['place-btn-secondary'];
     this.mode = 'add';
     this.biomes = biomes;
 
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
-      const place = getPlace(this.form);
-      const detail = {
-        place,
-        index: this.form.dataset.index,
-      };
+      const place = getPlace(this.controls);
+      const index =
+        this.mode === 'edit'
+          ? Number(assertExists(this.form.dataset.index))
+          : undefined;
+      /** @type {{place: Place, index?: number}} */
+      const detail = {place, index};
       const placeFormEvent = new CustomEvent(this.mode, {detail});
       this.dispatchEvent(placeFormEvent);
       this.renderAdd();
@@ -29,6 +90,7 @@ export default class PlaceUI extends EventTarget {
     });
   }
 
+  /** @returns {void} */
   renderAdd() {
     this.mode = 'add';
     delete this.form.dataset.index;
@@ -39,38 +101,54 @@ export default class PlaceUI extends EventTarget {
     this.secondBtn.textContent = 'Clear';
   }
 
+  /**
+   * @param {Place} place
+   * @param {number} index
+   * @returns {void}
+   */
   renderEdit(place, index) {
     this.mode = 'edit';
-    this.form.dataset.index = index;
+    this.form.dataset.index = `${index}`;
     this.title.textContent = 'Edit Place';
 
-    this.form['place-title'].value = place.title;
+    this.controls['place-title'].value = place.title;
 
     const [x, y, z] = parseXYZ(place.xyz);
-    this.form['place-x'].value = x;
-    this.form['place-y'].value = y;
-    this.form['place-z'].value = z;
+    this.controls['place-x'].value = x;
+    this.controls['place-y'].value = y;
+    this.controls['place-z'].value = z;
 
     const biomeName = this.biomes[place.biome].id;
-    this.form['place-biome'].namedItem(biomeName).selected = true;
+    const biomeOption = assertExists(
+      this.controls['place-biome'].namedItem(biomeName),
+    );
+    biomeOption.selected = true;
 
     this.submitBtn.textContent = 'Save';
     this.secondBtn.textContent = 'Cancel';
 
     this.title.scrollIntoView({block: 'start', behavior: 'smooth'});
-    this.form['place-title'].focus();
+    this.controls['place-title'].focus();
   }
 }
 
-function getPlace(form) {
-  const y = form['place-y'].value || '~';
+/**
+ * @param {PlaceFormControls} controls
+ * @returns {Place}
+ */
+function getPlace(controls) {
+  const y = controls['place-y'].value || '~';
   return {
-    title: form['place-title'].value,
-    xyz: `${form['place-x'].value} ${y} ${form['place-z'].value}`,
-    biome: form['place-biome'].value,
+    title: controls['place-title'].value,
+    xyz: `${controls['place-x'].value} ${y} ${controls['place-z'].value}`,
+    biome: controls['place-biome'].value,
   };
 }
 
+/**
+ * @param {string} xyz
+ * @returns {string[]}
+ */
 function parseXYZ(xyz) {
   return xyz.split(' ').map((x) => (x !== '~' ? x : ''));
 }

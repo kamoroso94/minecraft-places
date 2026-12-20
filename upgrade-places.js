@@ -1,11 +1,25 @@
+/** @import {Place} from './PlaceUI.js'; */
+
+/**
+ * @typedef {object} PlacesSnapshot
+ * @property {Place[]} places
+ * @property {string} version
+ */
+
 const PLACES_VERSION = '1.20';
 
-/** Creates a default instance of places data. */
+/**
+ * Creates a default instance of places data.
+ * @returns {PlacesSnapshot}
+ */
 export function createDefaultPlaces() {
   return {places: [], version: PLACES_VERSION};
 }
 
-/** Maps pre-1.14 biome indicies to their 1.20 equivalents. */
+/**
+ * Maps pre-1.14 biome indicies to their 1.20 equivalents.
+ * @type {ReadonlyMap<string, string>}
+ */
 const upgradeTable = new Map([
   ['127', '0'], // void -> the_void
   ['1', '1'], // plains -> plains
@@ -85,7 +99,11 @@ const upgradeTable = new Map([
   ['', ''], // unknown -> unknown
 ]);
 
-/** Upgrades potentially older version of places data. */
+/**
+ * Upgrades potentially older version of places data.
+ * @param {PlacesSnapshot} snapshot
+ * @returns {PlacesSnapshot}
+ */
 export function upgradePlaces({places, version}) {
   if (version === PLACES_VERSION) return {places, version};
 
