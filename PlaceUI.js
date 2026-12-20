@@ -1,4 +1,4 @@
-import {assertExists} from './asserts';
+import {assertExists} from './asserts.js';
 import {createFormControls} from './dom-util.js';
 
 /**

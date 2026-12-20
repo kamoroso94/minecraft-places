@@ -56,7 +56,7 @@ export default class Places {
     });
 
     this.moveUp = (event) => {
-      const button = assertInstance(event.target, HTMLButtonElement);
+      const button = assertInstance(event.target, HTMLElement);
       const row = button.closest('tr');
       const rowAbove = row?.previousElementSibling;
       if (!rowAbove) return;
@@ -67,7 +67,7 @@ export default class Places {
       rowAbove.before(row);
     };
     this.moveDown = (event) => {
-      const button = assertInstance(event.target, HTMLButtonElement);
+      const button = assertInstance(event.target, HTMLElement);
       const row = button.closest('tr');
       const rowBelow = row?.nextElementSibling;
       if (!rowBelow) return;
@@ -78,7 +78,7 @@ export default class Places {
       rowBelow.after(row);
     };
     this.edit = (event) => {
-      const button = assertInstance(event.target, HTMLButtonElement);
+      const button = assertInstance(event.target, HTMLElement);
       const row = button.closest('tr');
       if (!row) return;
 
@@ -86,7 +86,7 @@ export default class Places {
       this.placeUI.renderEdit(this.cache.places[index], index);
     };
     this.remove = (event) => {
-      const button = assertInstance(event.target, HTMLButtonElement);
+      const button = assertInstance(event.target, HTMLElement);
       const row = button.closest('tr');
       if (!row) return;
 
