@@ -1,6 +1,6 @@
 import JsonStorage from './JsonStorage.js';
 import Places from './Places.js';
-import PlaceUI from './PlaceUI.js';
+import PlaceUI, {updateBiomeIcon} from './PlaceUI.js';
 import {assertExists, assertInstance, assertPrimitive} from './asserts.js';
 import {loadJSON, downloadJSON, createUploader} from './file-io.js';
 import {upgradePlaces} from './upgrade-places.js';
@@ -26,7 +26,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   assertExists(document.getElementById('place-biome')).replaceWith(biomeSelect);
 
   updateBiomeIcon(biomeSelect.value, '#biome-select-icon', biomes);
-  biomeSelect.addEventListener('change', () => {
+  biomeSelect.addEventListener('input', () => {
     updateBiomeIcon(biomeSelect.value, '#biome-select-icon', biomes);
   });
 
@@ -94,18 +94,4 @@ function createBiomeSelect(biomes) {
   select.prepend(unknownOption);
 
   return select;
-}
-
-/**
- * @param {string} biomeId
- * @param {string} selector
- * @param {Biomes} biomes
- * @returns {void}
- */
-function updateBiomeIcon(biomeId, selector, biomes) {
-  const biome = biomes[biomeId];
-  /** @type {HTMLElement} */
-  const biomeIcon = assertExists(document.querySelector(selector));
-  biomeIcon.style.backgroundPosition = biome.icon;
-  biomeIcon.title = biome.name;
 }

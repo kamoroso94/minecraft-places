@@ -29,6 +29,20 @@ import {createFormControls} from './dom-util.js';
  * }} PlaceFormControls
  */
 
+/**
+ * @param {string} biomeId
+ * @param {string} selector
+ * @param {Biomes} biomes
+ * @returns {void}
+ */
+export function updateBiomeIcon(biomeId, selector, biomes) {
+  const biome = biomes[biomeId];
+  /** @type {HTMLElement} */
+  const biomeIcon = assertExists(document.querySelector(selector));
+  biomeIcon.style.backgroundPosition = biome.icon;
+  biomeIcon.title = biome.name;
+}
+
 export default class PlaceUI extends EventTarget {
   /** @type {HTMLFormElement} */
   form;
@@ -123,6 +137,7 @@ export default class PlaceUI extends EventTarget {
       this.controls['place-biome'].namedItem(biomeName),
     );
     biomeOption.selected = true;
+    updateBiomeIcon(place.biome, '#biome-select-icon', this.biomes);
 
     this.submitBtn.textContent = 'Save';
     this.secondBtn.textContent = 'Cancel';
